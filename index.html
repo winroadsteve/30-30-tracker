@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>30/30 Tracker</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@500;700;800&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<style>
+:root{--bg:#1d3bff;--ink:#fff;--card:#2b49ff;--line:rgba(255,255,255,.28);--hot:#ffd800;--hotink:#14143a;--muted:rgba(255,255,255,.72);--sheet:#fff;--sheetink:#14143a;--sleep:#b8a1ff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1fa8;--card:#1a2ec9}}
+:root[data-theme="dark"]{--bg:#0f1fa8;--card:#1a2ec9}
+html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
+*{box-sizing:border-box}
+body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:Archivo,system-ui,Arial,sans-serif;font-weight:700;-webkit-tap-highlight-color:transparent}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+.wrap{max-width:560px;margin:0 auto;padding:16px 16px 40px}
+h1,.big{font-family:"Archivo Black",Archivo,Impact,sans-serif;font-weight:400;margin:0}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.top h1{font-size:clamp(34px,11vw,56px);line-height:.9;letter-spacing:-.02em}
+.nav{display:flex;gap:6px}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+.nav button{height:44px;min-width:44px;border-radius:12px;background:var(--card);font-size:20px;font-weight:800;padding:0 10px}
+.nav .sm{font-size:14px}
+.date{margin:10px 0 14px;font-size:15px;color:var(--muted)}
+.now{background:var(--hot);color:var(--hotink);border-radius:24px;padding:18px;transition:background .3s}
+.now.asleep{background:var(--sleep)}
+.now .range{font-family:"Archivo Black",Impact,sans-serif;font-size:clamp(40px,14vw,68px);line-height:.95;letter-spacing:-.03em}
+.now .left{font-size:15px;margin-top:4px}
+.bar{height:10px;border-radius:6px;background:rgba(20,20,58,.18);margin:12px 0;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--hotink);width:0}
+.now.asleep .bar{display:none}
+.now.asleep .left{margin-bottom:12px}
+input[type=text],input[type=email],input[type=password]{width:100%;height:56px;border-radius:14px;border:3px solid var(--hotink);background:#fff;color:var(--hotink);font:800 18px Archivo,system-ui,sans-serif;padding:0 14px}
+input::placeholder{color:rgba(20,20,58,.5)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.chip{min-height:44px;padding:0 14px;border-radius:999px;background:rgba(20,20,58,.12);color:var(--hotink);font-weight:800;font-size:15px}
+.chip.on{background:var(--hotink);color:#fff}
+.go{width:100%;height:60px;border-radius:16px;background:var(--hotink);color:#fff;font:400 22px "Archivo Black",Impact,sans-serif}
+.stats{display:flex;gap:10px;margin:18px 0 8px}
+.stat{flex:1;background:var(--card);border-radius:18px;padding:12px}
+.stat b{display:block;font:400 34px "Archivo Black",Impact,sans-serif;line-height:1}
+.stat span{font-size:13px;color:var(--muted)}
+.mix{display:flex;height:16px;border-radius:8px;overflow:hidden;background:var(--card);margin:0 0 18px}
+.mix i{display:block;height:100%}
+.slot{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;text-align:left;background:transparent;border-bottom:2px solid var(--line);padding:8px 4px}
+.slot .t{width:58px;flex:none;font-size:17px;font-weight:800}
+.slot .a{flex:1;min-width:0;font-size:18px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slot .a.empty{color:var(--muted);font-weight:500}
+.slot .a.auto{opacity:.75;font-style:italic}
+.dot{width:14px;height:14px;border-radius:50%;flex:none;border:2px dashed var(--line)}
+.slot.cur{background:var(--hot);color:var(--hotink);border-radius:14px;border-bottom-color:transparent}
+.slot.cur .a.empty{color:rgba(20,20,58,.6)}
+.slot.miss .a{opacity:.6}
+.note{font-size:13px;color:var(--muted);margin:0 0 12px}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:20}
+.sheet-bg.open{display:flex}
+.sheet{background:var(--sheet);color:var(--sheetink);width:100%;max-width:560px;border-radius:26px 26px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom,0px))}
+.sheet h2{font:400 34px "Archivo Black",Impact,sans-serif;margin:0 0 12px}
+.sheet .chip{background:#e9e9f5}
+.sheet .chip.on{background:var(--sheetink);color:#fff}
+.row{display:flex;gap:10px}
+.row .go{flex:1}
+.row .clr{flex:none;width:96px;height:60px;border-radius:16px;background:#e9e9f5;color:var(--sheetink);font-weight:800}
+.auth{position:fixed;inset:0;background:var(--bg);z-index:30;display:none;align-items:center;justify-content:center;padding:20px}
+.auth.open{display:flex}
+.auth .box{width:100%;max-width:420px}
+.auth h1{font-size:clamp(44px,16vw,80px);line-height:.9;margin-bottom:8px}
+.auth p{color:var(--muted);margin:0 0 18px}
+.auth input{margin-bottom:10px;border-color:#fff}
+.auth .go{background:var(--hot);color:var(--hotink);margin-bottom:10px}
+.auth .alt{width:100%;height:52px;border-radius:14px;background:var(--card);font-weight:800}
+.auth .err{color:var(--hot);min-height:22px;font-size:15px;margin:4px 0}
+:focus-visible{outline:4px solid #fff;outline-offset:2px}
+.sheet :focus-visible,.now :focus-visible{outline-color:var(--hotink)}
+</style>
+</head>
+<body>
+<!--
+SETUP (one time): in Supabase, open SQL Editor and run:
+
+create table entries(user_id uuid not null references auth.users on delete cascade, day text not null, slot int not null, activity text not null, cat int not null default 0, primary key(user_id,day,slot));
+create table sleep_state(user_id uuid primary key references auth.users on delete cascade, day text not null, slot int not null);
+alter table entries enable row level security;
+alter table sleep_state enable row level security;
+create policy "own entries" on entries for all using (auth.uid()=user_id) with check (auth.uid()=user_id);
+create policy "own sleep" on sleep_state for all using (auth.uid()=user_id) with check (auth.uid()=user_id);
+
+Then paste your Project URL and anon public key into SUPABASE_URL and SUPABASE_KEY below.
+-->
+<div class="wrap">
+  <div class="top">
+    <h1>30/30</h1>
+    <div class="nav"><button id="prev" aria-label="Previous day">‹</button><button id="today" class="sm">Today</button><button id="next" aria-label="Next day">›</button><button id="out" class="sm" style="display:none">Sign out</button></div>
+  </div>
+  <div class="date" id="date"></div>
+  <p class="note" id="localnote" style="display:none">Local mode: add your Supabase keys to sign in and sync to the cloud.</p>
+
+  <section class="now" id="now">
+    <div class="range" id="range"></div>
+    <div class="left" id="left"></div>
+    <div class="bar"><i id="prog"></i></div>
+    <input type="text" id="act" placeholder="What are you doing right now?" autocomplete="off" aria-label="Activity">
+    <div class="chips" id="chips"></div>
+    <button class="go" id="log">Log this block</button>
+  </section>
+
+  <div class="stats">
+    <div class="stat"><b id="sLogged">0</b><span>blocks logged</span></div>
+    <div class="stat"><b id="sHours">0h</b><span>time tracked</span></div>
+    <div class="stat"><b id="sStreak">0</b><span>in a row</span></div>
+  </div>
+  <div class="mix" id="mix" aria-hidden="true"></div>
+  <div id="list"></div>
+</div>
+
+<div class="sheet-bg" id="bg">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sTitle">
+    <h2 id="sTitle"></h2>
+    <input type="text" id="sAct" placeholder="Activity" autocomplete="off" aria-label="Activity">
+    <div class="chips" id="sChips"></div>
+    <div class="row"><button class="clr" id="sClr">Clear</button><button class="go" id="sSave">Save</button></div>
+  </div>
+</div>
+
+<div class="auth" id="auth">
+  <div class="box">
+    <h1>30/30</h1>
+    <p>Sign in to save every block to the cloud.</p>
+    <input type="email" id="em" placeholder="Email" autocomplete="email" aria-label="Email">
+    <input type="password" id="pw" placeholder="Password (6+ characters)" autocomplete="current-password" aria-label="Password">
+    <div class="err" id="err" role="alert"></div>
+    <button class="go" id="signin">Sign in</button>
+    <button class="alt" id="signup">Create account</button>
+  </div>
+</div>
+
+<script>
+(function(){
+var SUPABASE_URL="";
+var SUPABASE_KEY="";
+
+var CATS=[["Work","#ffd800"],["Learn","#35e0a1"],["Health","#ff6b6b"],["Family","#ff9f1c"],["Rest","#b8a1ff"],["Other","#ffffff"]];
+var SLEEP_CAT=4;
+function $(i){return document.getElementById(i)}
+var sb=null;
+try{if(SUPABASE_URL&&SUPABASE_KEY&&window.supabase)sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY)}catch(e){}
+var user=null;
+
+/* ---------- date helpers ---------- */
+function pad(n){return String(n).padStart(2,"0")}
+function dkey(dt){return dt.getFullYear()+"-"+pad(dt.getMonth()+1)+"-"+pad(dt.getDate())}
+function idxOf(key){return Math.round(Date.parse(key+"T00:00:00Z")/86400000)}
+function keyOf(idx){return new Date(idx*86400000).toISOString().slice(0,10)}
+function curSlot(){var n=new Date();return n.getHours()*2+(n.getMinutes()>=30?1:0)}
+function nowAbs(){return idxOf(dkey(new Date()))*48+curSlot()}
+function lbl(s){return pad(Math.floor(s/2))+":"+(s%2?"30":"00")}
+function lbl12(s){var h=Math.floor(s/2)%24,m=s%2?"30":"00",ap=h<12?"am":"pm";h=h%12||12;return h+":"+m+ap}
+
+/* ---------- storage layer (cloud or local) ---------- */
+var local={
+  loadDay:async function(d){try{return JSON.parse(localStorage.getItem("t30:"+d)||"{}")}catch(e){return {}}},
+  upsert:async function(rows){var by={};rows.forEach(function(r){(by[r.day]=by[r.day]||null);});
+    for(var d in by){var o=await local.loadDay(d);rows.filter(function(r){return r.day===d}).forEach(function(r){o[r.slot]={a:r.activity,c:r.cat}});try{localStorage.setItem("t30:"+d,JSON.stringify(o))}catch(e){}}},
+  del:async function(d,s){var o=await local.loadDay(d);delete o[s];try{localStorage.setItem("t30:"+d,JSON.stringify(o))}catch(e){}},
+  getSleep:async function(){try{return JSON.parse(localStorage.getItem("t30:sleep")||"null")}catch(e){return null}},
+  setSleep:async function(o){try{if(o)localStorage.setItem("t30:sleep",JSON.stringify(o));else localStorage.removeItem("t30:sleep")}catch(e){}}
+};
+var cloud={
+  loadDay:async function(d){var r=await sb.from("entries").select("slot,activity,cat").eq("day",d);var o={};(r.data||[]).forEach(function(x){o[x.slot]={a:x.activity,c:x.cat}});return o},
+  upsert:async function(rows){await sb.from("entries").upsert(rows.map(function(r){return{user_id:user.id,day:r.day,slot:r.slot,activity:r.activity,cat:r.cat}}),{onConflict:"user_id,day,slot"})},
+  del:async function(d,s){await sb.from("entries").delete().eq("day",d).eq("slot",s)},
+  getSleep:async function(){var r=await sb.from("sleep_state").select("day,slot").maybeSingle();return r.data||null},
+  setSleep:async function(o){if(o)await sb.from("sleep_state").upsert({user_id:user.id,day:o.day,slot:o.slot},{onConflict:"user_id"});else await sb.from("sleep_state").delete().eq("user_id",user.id)}
+};
+function store(){return sb?cloud:local}
+
+/* ---------- state ---------- */
+var view=new Date();view.setHours(0,0,0,0);
+var data={},sleepAbs=null;
+var cat=0,sCat=0,editing=null;
+function baseAbs(){return idxOf(dkey(view))*48}
+function isToday(){return dkey(view)===dkey(new Date())}
+function eff(s){
+  if(data[s])return data[s];
+  var A=baseAbs()+s;
+  if(sleepAbs!==null&&A>=sleepAbs&&A<=nowAbs())return{a:"Sleep",c:SLEEP_CAT,auto:true};
+  return null;
+}
+async function refresh(){
+  var st=store();
+  data=await st.loadDay(dkey(view));
+  var sl=await st.getSleep();
+  sleepAbs=sl?idxOf(sl.day)*48+sl.slot:null;
+  renderAll();
+}
+
+/* ---------- writing ---------- */
+var SLEEPRE=/^\s*sleep(ing)?\s*$/i;
+async function commit(s,a,c){
+  var st=store(),A=baseAbs()+s,day=dkey(view);
+  a=(a||"").trim();
+  try{
+    if(!a){await st.del(day,s)}
+    else if(SLEEPRE.test(a)){
+      await st.upsert([{day:day,slot:s,activity:"Sleep",cat:SLEEP_CAT}]);
+      if(sleepAbs===null||A<sleepAbs)await st.setSleep({day:day,slot:s});
+    }else{
+      var rows=[];
+      if(sleepAbs!==null&&A>sleepAbs){
+        for(var i=sleepAbs+1;i<A;i++)rows.push({day:keyOf(Math.floor(i/48)),slot:i%48,activity:"Sleep",cat:SLEEP_CAT});
+        await st.setSleep(null);
+      }
+      rows.push({day:day,slot:s,activity:a,cat:c});
+      await st.upsert(rows);
+    }
+  }catch(e){console.error(e)}
+  await refresh();
+}
+
+/* ---------- rendering ---------- */
+function chips(el,sel,fn){el.innerHTML="";CATS.forEach(function(c,i){var b=document.createElement("button");b.className="chip"+(i===sel?" on":"");b.textContent=c[0];b.onclick=function(){fn(i)};el.appendChild(b)})}
+function renderChips(){chips($("chips"),cat,function(i){cat=i;renderChips()})}
+function renderSheetChips(){chips($("sChips"),sCat,function(i){sCat=i;renderSheetChips()})}
+function renderHero(){
+  var n=new Date(),s=curSlot(),box=$("now");
+  if(!isToday()){box.style.display="none";return}
+  box.style.display="";
+  var asleep=sleepAbs!==null&&sleepAbs<=nowAbs();
+  box.classList.toggle("asleep",asleep);
+  if(asleep){
+    var ss=sleepAbs%48,mins=(nowAbs()-sleepAbs)*30+(n.getMinutes()%30);
+    $("range").textContent="Sleeping";
+    $("left").textContent="Since "+lbl12(ss)+" · "+Math.floor(mins/60)+"h "+(mins%60)+"m. Type what you do next to wake up.";
+    $("act").placeholder="Awake? What are you doing now?";
+    $("log").textContent="Wake up and log";
+  }else{
+    var rem=30-(n.getMinutes()%30);
+    $("range").textContent=lbl12(s)+" – "+lbl12((s+1)%48);
+    $("left").textContent=rem+" min left in this block";
+    $("prog").style.width=((30-rem)/30*100)+"%";
+    if(!$("act").value)$("act").placeholder="What are you doing right now? (type sleep to rest)";
+    $("log").textContent="Log this block";
+  }
+}
+function renderStats(){
+  var tot={},n=0,flags=[];
+  for(var s=0;s<48;s++){var e=eff(s);flags.push(!!e);if(e){n++;tot[e.c]=(tot[e.c]||0)+1}}
+  $("sLogged").textContent=n;$("sHours").textContent=(n/2)+"h";
+  var run=0,i=isToday()?curSlot():47;
+  if(isToday()&&!flags[i])i--;
+  while(i>=0&&flags[i]){run++;i--}
+  $("sStreak").textContent=run;
+  var mix=$("mix");mix.innerHTML="";
+  CATS.forEach(function(c,k){if(tot[k]){var b=document.createElement("i");b.style.background=c[1];b.style.width=(tot[k]/n*100)+"%";mix.appendChild(b)}});
+}
+function renderList(){
+  var L=$("list");L.innerHTML="";
+  var cs=curSlot(),td=isToday();
+  for(var s=0;s<48;s++){
+    (function(s){
+      var e=eff(s),b=document.createElement("button");
+      b.className="slot"+(td&&s===cs?" cur":"")+(td&&s<cs&&!e?" miss":"");
+      b.id="slot"+s;
+      var t=document.createElement("span");t.className="t";t.textContent=lbl(s);
+      var a=document.createElement("span");a.className="a"+(e?(e.auto?" auto":""):" empty");
+      a.textContent=e?e.a:(td&&s<cs?"Missed – tap to fill":"Tap to log");
+      var d=document.createElement("span");d.className="dot";
+      if(e){d.style.background=CATS[e.c][1];d.style.border="0"}
+      b.appendChild(t);b.appendChild(a);b.appendChild(d);
+      b.onclick=function(){openSheet(s)};
+      L.appendChild(b);
+    })(s);
+  }
+}
+function renderAll(){
+  $("date").textContent=view.toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"});
+  renderHero();renderStats();renderList();
+}
+
+/* ---------- sheet ---------- */
+function openSheet(s){
+  editing=s;var e=eff(s);
+  $("sTitle").textContent=lbl12(s)+" – "+lbl12((s+1)%48);
+  $("sAct").value=e?e.a:"";sCat=e?e.c:0;
+  renderSheetChips();$("bg").classList.add("open");
+  setTimeout(function(){$("sAct").focus()},50);
+}
+function closeSheet(){$("bg").classList.remove("open");editing=null}
+$("sSave").onclick=function(){var s=editing;if(s!==null){var v=$("sAct").value,c=sCat;closeSheet();commit(s,v,c)}else closeSheet()};
+$("sClr").onclick=function(){var s=editing;closeSheet();if(s!==null)commit(s,"",0)};
+$("sAct").addEventListener("keydown",function(e){if(e.key==="Enter")$("sSave").click()});
+$("bg").addEventListener("click",function(e){if(e.target===$("bg"))closeSheet()});
+document.addEventListener("keydown",function(e){if(e.key==="Escape")closeSheet()});
+
+/* ---------- hero + nav ---------- */
+$("log").onclick=function(){
+  var v=$("act").value.trim();
+  if(!v){$("act").focus();return}
+  $("act").value="";
+  commit(curSlot(),v,cat);
+};
+$("act").addEventListener("keydown",function(e){if(e.key==="Enter")$("log").click()});
+function scrollCur(){if(!isToday())return;var el=$("slot"+Math.max(0,curSlot()-1));if(el)el.scrollIntoView({block:"start"})}
+async function go(n){view.setDate(view.getDate()+n);await refresh();scrollCur()}
+$("prev").onclick=function(){go(-1)};
+$("next").onclick=function(){go(1)};
+$("today").onclick=async function(){view=new Date();view.setHours(0,0,0,0);await refresh();scrollCur()};
+setInterval(function(){if(isToday())renderAll()},30000);
+
+/* ---------- auth ---------- */
+function showAuth(on){$("auth").classList.toggle("open",on)}
+function authErr(m){$("err").textContent=m||""}
+async function auth(kind){
+  authErr("");
+  var em=$("em").value.trim(),pw=$("pw").value;
+  if(!em||pw.length<6){authErr("Enter your email and a password of 6+ characters.");return}
+  var r=kind==="up"?await sb.auth.signUp({email:em,password:pw}):await sb.auth.signInWithPassword({email:em,password:pw});
+  if(r.error){authErr(r.error.message);return}
+  if(kind==="up"&&!r.data.session){authErr("Check your email to confirm your account, then sign in.")}
+}
+async function boot(){
+  renderChips();
+  if(!sb){$("localnote").style.display="";await refresh();scrollCur();return}
+  $("out").style.display="";
+  $("signin").onclick=function(){auth("in")};
+  $("signup").onclick=function(){auth("up")};
+  $("out").onclick=function(){sb.auth.signOut()};
+  var s=await sb.auth.getSession();
+  user=s.data.session?s.data.session.user:null;
+  if(user){showAuth(false);await refresh();scrollCur()}else showAuth(true);
+  sb.auth.onAuthStateChange(async function(ev,session){
+    var was=user&&user.id;user=session?session.user:null;
+    if(user&&user.id!==was){showAuth(false);await refresh();scrollCur()}
+    if(!user){data={};sleepAbs=null;showAuth(true)}
+  });
+}
+boot();
+})();
+</script>
+</body>
+</html>
